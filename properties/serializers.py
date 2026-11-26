@@ -14,6 +14,8 @@ class PropertySerializer(serializers.ModelSerializer):
             "price",
             "term_months",
             "down_payment",
+            "property_type",
+            "seller_status",
             "listing_url",
             "created_at",
             "updated_at",
