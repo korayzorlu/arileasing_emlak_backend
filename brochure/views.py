@@ -6,11 +6,15 @@ from rest_framework.views import APIView
 
 from .generator import BrochureCalculationError, generate_brochure_jpeg
 from .seller_generator import generate_seller_brochure_jpeg
+from .seller_plan_generator import generate_seller_plan_brochure_jpeg
 from .serializers import BrochureRequestSerializer, SellerBrochureRequestSerializer
 
 
 class SellerBrochureView(APIView):
     """Seller brochure for the fixed-installment calculation.
+
+    monthly_rate_percent 0 is the current calculation (no rate). A positive rate gets the
+    earlier brochure, which the hidden 50% screen and the builds made for it still ask for.
 
     BrochureGenerateView below stays as it is: the "Tüfeli" screen and app versions already
     in the stores use it.
@@ -22,8 +26,13 @@ class SellerBrochureView(APIView):
         serializer = SellerBrochureRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        data = dict(serializer.validated_data)
         try:
-            jpeg_bytes = generate_seller_brochure_jpeg(**serializer.validated_data)
+            if data["monthly_rate_percent"] > 0:
+                jpeg_bytes = generate_seller_brochure_jpeg(**data)
+            else:
+                del data["monthly_rate_percent"]
+                jpeg_bytes = generate_seller_plan_brochure_jpeg(**data)
         except BrochureCalculationError as exc:
             return Response({"detail": str(exc)}, status=400)
 
